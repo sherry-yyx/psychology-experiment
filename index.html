@@ -884,7 +884,7 @@ kbd {
 
       <div
         id="fullscreen-request-modal"
-        class="fullscreen-modal hidden"
+        class="fullscreen-modal"
         role="dialog"
         aria-modal="true"
         aria-labelledby="fullscreen-modal-title"
@@ -919,6 +919,97 @@ kbd {
         </div>
       </div>
     </main>
+
+    <!-- This lightweight gate runs before the large embedded experiment payload. -->
+    <script>
+      (function () {
+        const modal = document.getElementById("fullscreen-request-modal");
+        const link = document.getElementById("fullscreen-request-link");
+        const cancel = document.getElementById("fullscreen-request-cancel");
+        const error = document.getElementById("fullscreen-request-error");
+
+        function fullscreenElement() {
+          return (
+            document.fullscreenElement ||
+            document.webkitFullscreenElement ||
+            document.mozFullScreenElement ||
+            document.msFullscreenElement ||
+            null
+          );
+        }
+
+        function removeInitialListeners() {
+          link.removeEventListener("click", requestFullscreenImmediately, true);
+          cancel.removeEventListener("click", cancelImmediately, true);
+        }
+
+        function cancelImmediately(event) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          removeInitialListeners();
+          modal.classList.add("hidden");
+        }
+
+        async function requestFullscreenImmediately(event) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          if (link.getAttribute("aria-disabled") === "true") return;
+
+          link.setAttribute("aria-disabled", "true");
+          link.textContent = "正在申请全屏…";
+          error.textContent = "";
+
+          const target = document.documentElement;
+          const method =
+            target.requestFullscreen ||
+            target.webkitRequestFullscreen ||
+            target.mozRequestFullScreen ||
+            target.msRequestFullscreen;
+
+          if (typeof method !== "function") {
+            link.removeAttribute("aria-disabled");
+            link.textContent = "申请浏览器全屏";
+            error.textContent =
+              "当前浏览器不支持网页全屏，请使用最新版 Chrome 或 Edge。";
+            return;
+          }
+
+          try {
+            const result = method.call(target);
+            if (result && typeof result.then === "function") {
+              await result;
+            } else {
+              await new Promise((resolve) => window.setTimeout(resolve, 120));
+            }
+            await new Promise((resolve) => window.setTimeout(resolve, 80));
+          } catch (requestError) {
+            link.removeAttribute("aria-disabled");
+            link.textContent = "申请浏览器全屏";
+            error.textContent =
+              "浏览器未能进入全屏，请再次点击申请链接。";
+            return;
+          }
+
+          if (!fullscreenElement()) {
+            link.removeAttribute("aria-disabled");
+            link.textContent = "申请浏览器全屏";
+            error.textContent =
+              "浏览器没有保持全屏，请检查全屏权限后再次点击。";
+            return;
+          }
+
+          removeInitialListeners();
+          modal.classList.add("hidden");
+        }
+
+        if (fullscreenElement()) {
+          modal.classList.add("hidden");
+        } else {
+          link.addEventListener("click", requestFullscreenImmediately, true);
+          cancel.addEventListener("click", cancelImmediately, true);
+        }
+      })();
+    </script>
 
     <noscript>
       本实验程序需要启用 JavaScript。请在浏览器设置中启用后重新打开本文件。
@@ -2821,9 +2912,6 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       stimulusPools = core.buildStimulusPools(window.EMBEDDED_IMAGES);
       bindEvents();
       showSetup({});
-      if (!isFullscreenActive()) {
-        showFullscreenRequestModal(() => {});
-      }
     } catch (error) {
       document.body.innerHTML = `
         <main class="fatal-error">
