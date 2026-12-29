@@ -2084,7 +2084,11 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       refreshResumePanel();
       return;
     }
-    showFullscreenRequestModal(() => restoreAndResumeSession(stored));
+    if (isFullscreenActive()) {
+      restoreAndResumeSession(stored);
+    } else {
+      showFullscreenRequestModal(() => restoreAndResumeSession(stored));
+    }
   }
 
   function restoreAndResumeSession(stored) {
@@ -2741,7 +2745,12 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     elements.errorMessage.textContent = "";
     const subjectId = elements.subjectId.value;
     const group = selectedGroup();
-    showFullscreenRequestModal(() => createNewSession(subjectId, group));
+    const startSession = () => createNewSession(subjectId, group);
+    if (isFullscreenActive()) {
+      startSession();
+    } else {
+      showFullscreenRequestModal(startSession);
+    }
   }
 
   function handleSetupKeyDown(event) {
@@ -2812,6 +2821,9 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       stimulusPools = core.buildStimulusPools(window.EMBEDDED_IMAGES);
       bindEvents();
       showSetup({});
+      if (!isFullscreenActive()) {
+        showFullscreenRequestModal(() => {});
+      }
     } catch (error) {
       document.body.innerHTML = `
         <main class="fatal-error">
