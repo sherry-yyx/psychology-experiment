@@ -371,6 +371,20 @@ fieldset {
   background: #090b0b;
 }
 
+body.simulated-fullscreen {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
+body.simulated-fullscreen #app {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: auto;
+}
+
 #experiment-screen {
   width: 100vw;
   min-height: 100vh;
@@ -894,6 +908,7 @@ kbd {
           <h2 id="fullscreen-modal-title">进入全屏模式</h2>
           <p>
             正式实验需要在全屏模式下运行。请点击下面的链接，向浏览器申请全屏权限。
+            如果浏览器不允许原生全屏，系统会自动切换为窗口满屏模式并继续。
           </p>
           <a
             id="fullscreen-request-link"
@@ -926,7 +941,6 @@ kbd {
         const modal = document.getElementById("fullscreen-request-modal");
         const link = document.getElementById("fullscreen-request-link");
         const cancel = document.getElementById("fullscreen-request-cancel");
-        const error = document.getElementById("fullscreen-request-error");
 
         function fullscreenElement() {
           return (
@@ -957,7 +971,6 @@ kbd {
 
           link.setAttribute("aria-disabled", "true");
           link.textContent = "正在申请全屏…";
-          error.textContent = "";
 
           const target = document.documentElement;
           const method =
@@ -966,36 +979,26 @@ kbd {
             target.mozRequestFullScreen ||
             target.msRequestFullscreen;
 
-          if (typeof method !== "function") {
-            link.removeAttribute("aria-disabled");
-            link.textContent = "申请浏览器全屏";
-            error.textContent =
-              "当前浏览器不支持网页全屏，请使用最新版 Chrome 或 Edge。";
-            return;
-          }
-
-          try {
-            const result = method.call(target);
-            if (result && typeof result.then === "function") {
-              await result;
-            } else {
-              await new Promise((resolve) => window.setTimeout(resolve, 120));
+          if (typeof method === "function") {
+            try {
+              const result = method.call(target);
+              if (result && typeof result.then === "function") {
+                await Promise.race([
+                  result,
+                  new Promise((resolve) => window.setTimeout(resolve, 1200)),
+                ]);
+              } else {
+                await new Promise((resolve) => window.setTimeout(resolve, 120));
+              }
+              await new Promise((resolve) => window.setTimeout(resolve, 80));
+            } catch (requestError) {
+              // Fall through to the window-fullscreen fallback below.
             }
-            await new Promise((resolve) => window.setTimeout(resolve, 80));
-          } catch (requestError) {
-            link.removeAttribute("aria-disabled");
-            link.textContent = "申请浏览器全屏";
-            error.textContent =
-              "浏览器未能进入全屏，请再次点击申请链接。";
-            return;
           }
 
           if (!fullscreenElement()) {
-            link.removeAttribute("aria-disabled");
-            link.textContent = "申请浏览器全屏";
-            error.textContent =
-              "浏览器没有保持全屏，请检查全屏权限后再次点击。";
-            return;
+            document.body.classList.add("simulated-fullscreen");
+            window.__continuousRecognitionWindowFullscreen = true;
           }
 
           removeInitialListeners();
@@ -1868,7 +1871,15 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
   }
 
   function isFullscreenActive() {
-    return Boolean(getFullscreenElement());
+    return (
+      Boolean(getFullscreenElement()) ||
+      document.body.classList.contains("simulated-fullscreen")
+    );
+  }
+
+  function activateWindowFullscreenFallback() {
+    document.body.classList.add("simulated-fullscreen");
+    window.__continuousRecognitionWindowFullscreen = true;
   }
 
   async function requestAppFullscreen() {
@@ -1893,7 +1904,10 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     try {
       const requestResult = requestMethod.call(target);
       if (requestResult && typeof requestResult.then === "function") {
-        await requestResult;
+        await Promise.race([
+          requestResult,
+          new Promise((resolve) => window.setTimeout(resolve, 1200)),
+        ]);
       } else {
         await new Promise((resolve) => window.setTimeout(resolve, 120));
       }
@@ -1946,10 +1960,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 
     const fullscreenResult = await requestAppFullscreen();
     if (!fullscreenResult.ok) {
-      elements.fullscreenRequestLink.removeAttribute("aria-disabled");
-      elements.fullscreenRequestLink.textContent = "申请浏览器全屏";
-      elements.fullscreenRequestError.textContent = fullscreenResult.reason;
-      return;
+      activateWindowFullscreenFallback();
     }
 
     const approvedAction = pendingFullscreenAction;
@@ -2372,9 +2383,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
               errorElement.textContent = "";
               const fullscreenResult = await requestAppFullscreen();
               if (!fullscreenResult.ok) {
-                resumeButton.disabled = false;
-                errorElement.textContent = fullscreenResult.reason;
-                return;
+                activateWindowFullscreenFallback();
               }
               this.trial(displayElement, trial);
             },
