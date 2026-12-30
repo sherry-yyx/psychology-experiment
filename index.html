@@ -211,8 +211,9 @@ fieldset {
 
 .group-option-card {
   display: grid;
-  min-height: 92px;
+  min-height: 64px;
   padding: 14px;
+  align-items: center;
   border: 1px solid #cbd0cc;
   border-radius: 14px;
   background: #fff;
@@ -823,7 +824,6 @@ kbd {
                     />
                     <span class="group-option-card">
                       <strong>A 组</strong>
-                      <small>第 1 份图片为目标，第 2 份为非目标</small>
                     </span>
                   </label>
                   <label class="group-option">
@@ -834,13 +834,11 @@ kbd {
                     />
                     <span class="group-option-card">
                       <strong>B 组</strong>
-                      <small>第 2 份图片为目标，第 1 份为非目标</small>
                     </span>
                   </label>
                 </div>
               </fieldset>
 
-              <p id="balance-text" class="balance-text"></p>
               <p
                 id="setup-error"
                 class="error-message"
@@ -2046,11 +2044,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
   }
 
   function refreshGroupRecommendation() {
-    const counts = readGroupCounts();
     const recommended = recommendGroup();
-    elements.balanceText.textContent =
-      `本机已完成：A 组 ${counts.A} 人，B 组 ${counts.B} 人。` +
-      `建议下一位选择 ${recommended} 组；仍可按实际分组手动选择。`;
     if (!document.querySelector('input[name="participant-group"]:checked')) {
       chooseGroup(recommended);
     }
@@ -2722,11 +2716,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
   }
 
   function workbookFileName(session) {
-    const stamp = compactTimestamp(new Date(session.finishedAt || isoNow()));
-    return (
-      `可记忆性连续识别任务_${safeFilePart(session.subjectId)}_` +
-      `${session.group}组_${stamp}.xlsx`
-    );
+    return `${safeFilePart(session.subjectId)}_${session.group}组.xlsx`;
   }
 
   function downloadWorkbook(session, workbook, automatic) {
@@ -2896,7 +2886,6 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     elements.subjectId = document.getElementById("subject-id");
     elements.startButton = document.getElementById("start-experiment");
     elements.errorMessage = document.getElementById("setup-error");
-    elements.balanceText = document.getElementById("balance-text");
     elements.resumeBox = document.getElementById("resume-box");
     elements.resumeSummary = document.getElementById("resume-summary");
     elements.resumeButton = document.getElementById("resume-session");
