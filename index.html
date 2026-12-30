@@ -853,7 +853,7 @@ kbd {
                 class="primary-button wide-button"
                 type="submit"
               >
-                进入全屏并查看指导语
+                进入指导语
               </button>
               <p class="fullscreen-note">
                 为保证任务时序和按键记录准确，正式任务需在浏览器全屏模式下运行。
@@ -996,10 +996,10 @@ kbd {
             }
           }
 
-          if (!fullscreenElement()) {
-            document.body.classList.add("simulated-fullscreen");
-            window.__continuousRecognitionWindowFullscreen = true;
-          }
+          // Keep the approved, viewport-filling state even if the browser
+          // immediately drops the native fullscreen flag on macOS.
+          document.body.classList.add("simulated-fullscreen");
+          window.__continuousRecognitionWindowFullscreen = true;
 
           removeInitialListeners();
           modal.classList.add("hidden");
@@ -1958,10 +1958,11 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     elements.fullscreenRequestLink.textContent = "正在申请全屏…";
     elements.fullscreenRequestError.textContent = "";
 
-    const fullscreenResult = await requestAppFullscreen();
-    if (!fullscreenResult.ok) {
-      activateWindowFullscreenFallback();
-    }
+    await requestAppFullscreen();
+    // Native fullscreen can be dropped immediately by some macOS/browser
+    // combinations. Keep an approved viewport-full state so the modal cannot
+    // reopen in a loop.
+    activateWindowFullscreenFallback();
 
     const approvedAction = pendingFullscreenAction;
     hideFullscreenRequestModal();
@@ -2381,10 +2382,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
             async () => {
               resumeButton.disabled = true;
               errorElement.textContent = "";
-              const fullscreenResult = await requestAppFullscreen();
-              if (!fullscreenResult.ok) {
-                activateWindowFullscreenFallback();
-              }
+              await requestAppFullscreen();
+              activateWindowFullscreenFallback();
               this.trial(displayElement, trial);
             },
             { once: true }
